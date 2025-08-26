@@ -1,0 +1,190 @@
+-- Members Table
+CREATE TABLE members (
+    member_id         NUMBER(5) PRIMARY KEY,
+    member_name       VARCHAR2(30),
+    member_address    VARCHAR2(50),
+    acc_open_date     DATE,
+    membership_type   VARCHAR2(20),
+    fees_paid         NUMBER(4),
+    max_books_allowed NUMBER(2),
+    penalty_amount    NUMBER(7,2)
+);
+
+-- Book Table
+CREATE TABLE book (
+    book_no      NUMBER(6) PRIMARY KEY,
+    book_name    VARCHAR2(30),
+    author_name  VARCHAR2(30),
+    cost         NUMBER(7,2),
+    category     CHAR(10)
+);
+
+-- Issues Table
+CREATE TABLE issues (
+    lib_issue_id  NUMBER(10) PRIMARY KEY,
+    book_no       NUMBER(6) REFERENCES book(book_no),
+    member_id     NUMBER(5) REFERENCES members(member_id),
+    issue_date    DATE,
+    return_date   DATE
+);
+
+-------------------------------------------------
+-- Members ( data)
+-------------------------------------------------
+INSERT INTO members VALUES (201, 'Amit Sharma', 'Bangalore', TO_DATE('12-MAR-2010','DD-MON-YYYY'), 'Annual', 600, 6, 50);
+INSERT INTO members VALUES (202, 'Sneha Patel', 'Hyderabad', TO_DATE('18-APR-2011','DD-MON-YYYY'), 'Lifetime', 2500, 12, 0);
+INSERT INTO members VALUES (203, 'Manoj Das', 'Kolkata', TO_DATE('25-MAY-2009','DD-MON-YYYY'), 'Half Yearly', 400, 4, 30);
+INSERT INTO members VALUES (204, 'Priya Nair', 'Ahmedabad', TO_DATE('02-SEP-2012','DD-MON-YYYY'), 'Quarterly', 250, 3, 20);
+
+select * from MEMBERS
+-------------------------------------------------
+-- Books (different data)
+-------------------------------------------------
+INSERT INTO book VALUES (8001, 'Java beginners', 'Kiran', 600, 'Programmi');
+INSERT INTO book VALUES (8002, 'Python Advanced', 'Megha', 900, 'Program');
+INSERT INTO book VALUES (8003, 'Romantic Escapes', 'Arjun', 350, 'Fiction');
+INSERT INTO book VALUES (8004, 'Physics Simplified', 'Deepak', 750, 'Science');
+INSERT INTO book VALUES (8005, 'Business Strategies', 'Neha', 820, 'Management');
+INSERT INTO book VALUES (8006, 'Database Systems', 'Sonal', 720, 'Database');
+INSERT INTO book VALUES (8007, 'AI Revolution', 'Rahul', 950, 'Technology');
+
+select * from book
+-------------------------------------------------
+-- Issues (different data)
+-------------------------------------------------
+INSERT INTO issues VALUES (91001, 8001, 201, TO_DATE('05-JAN-2011','DD-MON-YYYY'), NULL);
+INSERT INTO issues VALUES (91002, 8002, 202, TO_DATE('12-FEB-2011','DD-MON-YYYY'), TO_DATE('10-MAR-2011','DD-MON-YYYY'));
+INSERT INTO issues VALUES (91003, 8003, 203, TO_DATE('20-MAY-2011','DD-MON-YYYY'), NULL);
+INSERT INTO issues VALUES (91004, 8004, 201, TO_DATE('02-JUN-2011','DD-MON-YYYY'), TO_DATE('15-JUL-2011','DD-MON-YYYY'));
+INSERT INTO issues VALUES (91005, 8005, 204, TO_DATE('18-SEP-2012','DD-MON-YYYY'), NULL);
+INSERT INTO issues VALUES (91006, 8006, 202, TO_DATE('22-OCT-2012','DD-MON-YYYY'), NULL);
+
+select * from issues
+
+-- 1) BOOKS BY AUTHOR KIRAN WITH PRICE < 600
+SELECT * FROM book WHERE cost <= 600 AND author_name = 'Kiran';
+
+-- 2) ISSUE DETAILS OF BOOKS NOT RETURNED YET
+SELECT * FROM issues WHERE return_date IS NULL;
+
+-- 3) UPDATE BLANK RETURN_DATE WITH 31-DEC-12 EXCLUDING 8005 AND 8006
+UPDATE issues
+SET return_date = TO_DATE('31-DEC-2012', 'DD-MON-YYYY')
+WHERE return_date IS NULL
+  AND book_no NOT IN (8005,8006);
+
+-- 4) ISSUE DETAILS THAT HAVE BOOKS ISSUED FOR MORE THAN 30 DAYS
+SELECT *
+FROM issues
+WHERE (NVL(return_date, SYSDATE) - issue_date) > 30;
+
+-- 5) BOOKS WITH PRICE BETWEEN 500 AND 750 AND CATEGORY AS DATABASE
+SELECT *
+FROM book
+WHERE cost BETWEEN 500 AND 750
+  AND category = 'Database';
+
+-- 6) BOOKS THAT BELONG TO SCIENCE, DATABASE, FICTION, MANAGEMENT
+SELECT *
+FROM book
+WHERE category IN ('Science','Database','Fiction','Management');
+
+-- 7) MEMBERS IN DESCENDING ORDER OF PENALTY
+SELECT *
+FROM members
+ORDER BY penalty_amount DESC;
+
+-- 8) BOOKS IN ASCENDING ORDER OF CATEGORY AND DESCENDING ORDER OF PRICE
+SELECT *
+FROM book
+ORDER BY category ASC, cost DESC;
+
+-- 9) BOOKS THAT CONTAIN WORD PYTHON IN NAME
+SELECT *
+FROM book
+WHERE book_name LIKE '%Python%';
+
+-- 10) MEMBERS WHOSE NAME STARTS WITH A OR P AND CONTAINS LETTER I
+SELECT *
+FROM members
+WHERE (member_name LIKE 'A%' OR member_name LIKE 'P%')
+  AND member_name LIKE '%i%';
+
+-- 11) BOOK NAME IN INITCAP AND AUTHOR IN UPPERCASE, ORDER BY BOOK NAME DESC
+SELECT INITCAP(book_name) AS book_title,
+       UPPER(author_name) AS author
+FROM book
+ORDER BY book_name DESC;
+
+-- 12) ISSUE DETAILS FOR MEMBER 201 WITH ISSUE_DATE AND RETURN_DATE FORMATTED
+SELECT lib_issue_id,
+       TO_CHAR(issue_date, 'Day, Month, DD, YYYY') AS issue_date,
+       TO_CHAR(return_date, 'Day, Month, DD, YYYY') AS return_date
+FROM issues
+WHERE member_id = 201;
+
+-- 13) CATEGORY DISPLAYED AS D, S, P, O
+SELECT book_no, book_name, author_name, cost,
+       CASE
+         WHEN category = 'Database'    THEN 'D'
+         WHEN category = 'Science'     THEN 'S'
+         WHEN category = 'Programming' THEN 'P'
+         ELSE 'O'
+       END AS category_code
+FROM book;
+
+-- 14) MEMBERS THAT BECAME MEMBERS IN 2011
+SELECT *
+FROM members
+WHERE EXTRACT(YEAR FROM acc_open_date) = 2011;
+
+-- 15) LIB_ISSUE_ID, ISSUE_DATE, RETURN_DATE AND NO. OF DAYS BOOK WAS ISSUED
+SELECT lib_issue_id, issue_date, return_date,
+       NVL(return_date, SYSDATE) - issue_date AS days_issued
+FROM issues;
+
+-- 16) DETAILS OF MEMBERS ORDERED BY DATE OF JOINING
+SELECT *
+FROM members
+ORDER BY acc_open_date;
+
+-- 17) COUNT OF TOTAL BOOKS ISSUED TO MEMBER 201
+SELECT COUNT(*) AS books_issued
+FROM issues
+WHERE member_id = 201;
+
+-- 18) TOTAL PENALTY DUE FOR ALL MEMBERS
+SELECT SUM(penalty_amount) AS total_penalty
+FROM members;
+
+-- 19) TOTAL NUMBER OF MEMBERS
+SELECT COUNT(*) AS total_members
+FROM members;
+
+-- 20) TOTAL NUMBER OF BOOKS ISSUED
+SELECT COUNT(*) AS total_books_issued
+FROM issues;
+
+-- 21) AVERAGE MEMBERSHIP FEES PAID
+SELECT AVG(fees_paid) AS avg_fees
+FROM members;
+
+-- 22) NO. OF MONTHS BETWEEN ISSUE DATE AND RETURN DATE FOR ALL ISSUES
+SELECT lib_issue_id,
+       MONTHS_BETWEEN(NVL(return_date, SYSDATE), issue_date) AS months_issued
+FROM issues;
+
+-- 23) LENGTH OF MEMBER’S NAME
+SELECT member_name,
+       LENGTH(member_name) AS name_length
+FROM members;
+
+-- 24) FIRST 5 CHARACTERS OF MEMBERSHIP_TYPE
+SELECT member_name,
+       SUBSTR(membership_type,1,5) AS membership_prefix
+FROM members;
+
+-- 25) LAST DAY OF THE MONTH OF ISSUE DATE
+SELECT lib_issue_id,
+       LAST_DAY(issue_date) AS last_day_of_month
+FROM issues;
